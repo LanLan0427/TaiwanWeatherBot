@@ -13,10 +13,10 @@ jobs:
     
     steps:
     - name: 下載程式碼
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
       
     - name: 設定 Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v7
       with:
         python-version: '3.11'
         
@@ -31,6 +31,7 @@ jobs:
       env:
         WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
         LINE_TOKEN: ${{ secrets.LINE_TOKEN }}
         LINE_USER_ID: ${{ secrets.LINE_USER_ID }}

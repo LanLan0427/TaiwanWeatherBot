@@ -10,6 +10,8 @@ load_dotenv()
 # ================= 設定區 =================
 WEBHOOK_URL = os.environ.get("WEBHOOK_URL")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+# 用空字串判斷 (or)，因為 GitHub Actions 未設定的變數會傳入空字串
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 CWA_API_KEY = os.environ.get("CWA_API_KEY")
 # ==========================================
 
@@ -89,7 +91,7 @@ def get_taiwan_weather_data():
         return None, None, None
 
 def get_ai_comment(raw_data_list):
-    print("☕ 呼叫 gemini-3-flash-preview...")
+    print(f"☕ 呼叫 {GEMINI_MODEL}...")
     weather_text = "\n".join(raw_data_list)
     
     prompt = f"""
@@ -107,7 +109,7 @@ def get_ai_comment(raw_data_list):
         # 🟢 改用新版 client 寫法
         client = genai.Client(api_key=GEMINI_API_KEY)
         response = client.models.generate_content(
-            model="gemini-3-flash-preview", 
+            model=GEMINI_MODEL,
             contents=prompt
         )
         return response.text
@@ -152,10 +154,14 @@ def send_webhook(weather_data, ai_comment, time_range):
     data = {"content": "", "embeds": [embed]}
     
     try:
-        requests.post(WEBHOOK_URL, json=data)
-        print("✅ 發送完成！")
+        response = requests.post(WEBHOOK_URL, json=data, timeout=10)
+        if response.ok:
+            print("✅ 發送完成！")
+        else:
+            print(f"❌ Discord 發送失敗: {response.status_code} {response.text}")
     except Exception as e:
-        print(f"❌ Discord 發送失敗: {e}")
+        # 例外訊息會帶出 Webhook 網址 (含 token)，只印類型
+        print(f"❌ Discord 發送失敗: {type(e).__name__}")
 
 def generate_flex_message(weather_data, ai_comment, time_range):
     """產生 Line Flex Message JSON"""
@@ -278,36 +284,38 @@ def send_line_message(weather_data, ai_comment, time_range):
     if subscriber_api_url:
         try:
             print(f"📡 正在從 GAS API 取得訂閱者列表...")
-            resp = requests.get(subscriber_api_url)
+            resp = requests.get(subscriber_api_url, timeout=30)
             if resp.status_code == 200:
                 api_ids = resp.json()
-                print(f"✅ 取得 {len(api_ids)} 個訂閱者: {api_ids}")
+                print(f"✅ 取得 {len(api_ids)} 個訂閱者")
                 for uid in api_ids:
                     user_ids.add(uid)
             else:
                 print(f"⚠️ GAS API 回傳錯誤: {resp.status_code}")
         except Exception as e:
-            print(f"⚠️ 讀取訂閱者 API 失敗: {e}")
+            # 例外訊息會帶出網址，只印類型
+            print(f"⚠️ 讀取訂閱者 API 失敗: {type(e).__name__}")
 
     if not user_ids:
         print("⚠️ 無任何訂閱者 ID (LINE_USER_ID 未設定且 API 無回傳)")
         return
 
-    for uid in user_ids:
+    # log 只印序號，不印訂閱者 ID
+    total = len(user_ids)
+    for i, uid in enumerate(user_ids, 1):
         payload["to"] = uid
         try:
-            response = requests.post("https://api.line.me/v2/bot/message/push", headers=headers, json=payload)
+            response = requests.post("https://api.line.me/v2/bot/message/push", headers=headers, json=payload, timeout=10)
             if response.status_code == 200:
-                print(f"✅ Line 發送成功！(Target: {uid})")
+                print(f"✅ Line 發送成功！({i}/{total})")
             else:
-                print(f"❌ Line 發送失敗 (Target: {uid}): {response.status_code} {response.text}")
+                print(f"❌ Line 發送失敗 ({i}/{total}): {response.status_code} {response.text}")
         except Exception as e:
-            print(f"❌ Line 發送例外 (Target: {uid}): {e}")
+            print(f"❌ Line 發送例外 ({i}/{total}): {type(e).__name__}")
 
 if __name__ == "__main__":
     w_data, raw_list, t_range = get_taiwan_weather_data()
     if w_data:
-        comment = get_ai_comment(raw_list)
         comment = get_ai_comment(raw_list)
         if WEBHOOK_URL:
             send_webhook(w_data, comment, t_range)

@@ -60,6 +60,7 @@ cp .env.example .env
 | :--- | :--- | :--- | :--- |
 | `WEBHOOK_URL` | Discord Webhook 網址 | ✅ | Discord 頻道設定 -> 整合 -> Webhook |
 | `GEMINI_API_KEY` | Google Gemini API Key | ✅ | [Google AI Studio](https://aistudio.google.com/) |
+| `GEMINI_MODEL` | Gemini 模型名稱 (GitHub Actions 請設在 Variables 分頁) | 🟡 | 選填，預設 `gemini-3.5-flash-lite` |
 | `CWA_API_KEY` | 中央氣象署 API Key | ✅ | [氣象資料開放平台](https://opendata.cwa.gov.tw/) |
 | `NASA_API_KEY` | NASA API Key | 🟡 | [NASA APIs](https://api.nasa.gov/) (建議申請，雖有 DEMO_KEY 但限制多) |
 | `LINE_TOKEN` | Line Channel Access Token | 🟡 | [Line Developers Console](https://developers.line.biz/) (啟用 Line 通知必填) |
